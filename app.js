@@ -27,7 +27,9 @@ const corsOptions = {
       return callback(null, true);
     }
 
-    return callback(new Error("This origin is not allowed by CORS"));
+    const error = new Error("This origin is not allowed by CORS");
+    error.status = 403;
+    return callback(error);
   },
   credentials: true,
 };
