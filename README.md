@@ -7,7 +7,6 @@ This repo only has the server setup. Event, auth and join routes will be added l
 
 ```
 events_server/
-  api/index.js          # Vercel entry point (exports the app)
   config/db.js          # cached MongoDB connection
   middleware/
     auth.js             # JWT verify middleware
@@ -15,12 +14,12 @@ events_server/
   routes/index.js       # GET /
   app.js                # express app and CORS setup
   index.js              # local server start
-  vercel.json           # sends all requests to api/index.js
+  vercel.json           # sets the Express framework preset
 ```
 
 ## Run locally
 
-You need Node.js 20 or newer.
+You need Node.js 20.19 or newer.
 
 ```bash
 npm install
@@ -63,7 +62,8 @@ If your MongoDB password has special characters, URL encode them
 3. Import your GitHub repository.
 4. If the repo has both client and server folders, set **Root Directory** to
    `events_server`. If the server is the repo root, leave it as `./`.
-5. Set **Framework Preset** to **Other**.
+5. Set **Framework Preset** to **Express**. Vercel usually detects it by itself,
+   and `vercel.json` also sets it.
 6. Leave **Build Command** and **Output Directory** empty. Vercel runs
    `npm install` by itself.
 7. Open **Environment Variables** and add these for Production, Preview and
@@ -86,8 +86,9 @@ without this the deployed server cannot reach the database.
 
 ## Notes
 
-- `vercel.json` rewrites every request to `api/index.js`.
-- `app.js` exports the Express app. `index.js` only calls `app.listen` when the
-  app is not running on Vercel.
+- `app.js` exports the Express app. Vercel finds it automatically and sends
+  every request to it.
+- `index.js` only calls `app.listen` when the app is not running on Vercel.
+- `vercel.json` sets the Express framework preset.
 - The MongoDB client is cached in a global variable so Vercel reuses the
   connection between requests.
