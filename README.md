@@ -1,0 +1,93 @@
+# CommunityCare Server
+
+Express API for the CommunityCare social development events platform.
+This repo only has the server setup. Event, auth and join routes will be added later.
+
+## Folder structure
+
+```
+events_server/
+  api/index.js          # Vercel entry point (exports the app)
+  config/db.js          # cached MongoDB connection
+  middleware/
+    auth.js             # JWT verify middleware
+    errorHandler.js     # 404 and error responses
+  routes/index.js       # GET /
+  app.js                # express app and CORS setup
+  index.js              # local server start
+  vercel.json           # sends all requests to api/index.js
+```
+
+## Run locally
+
+You need Node.js 20 or newer.
+
+```bash
+npm install
+copy .env.example .env
+npm run dev
+```
+
+For Mac or Linux use `cp .env.example .env` instead of `copy`.
+
+The server runs on `http://localhost:5000` by default.
+Test it with:
+
+```bash
+curl http://localhost:5000/
+```
+
+Expected response:
+
+```json
+{ "message": "Server is running" }
+```
+
+## Environment variables
+
+| Name | Example | Where to get it |
+| --- | --- | --- |
+| `PORT` | `5000` | Only used locally. Vercel sets its own port, so you can leave it. |
+| `MONGODB_URI` | `mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority` | MongoDB Atlas -> Database -> Connect -> Drivers -> Node.js. Copy the string, replace `<password>` with your database user password, and put your database name before the `?` (for example `/communitycare?retryWrites=true`). |
+| `DB_NAME` | `communitycare` | Pick any name. Use the same name you put in `MONGODB_URI`. |
+| `JWT_SECRET` | a long random string | Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Never share it. |
+| `CLIENT_URL` | `https://communitycare-client.vercel.app` | The live URL of your client after you deploy it. No trailing slash. `http://localhost:3000` is always allowed as well. |
+
+If your MongoDB password has special characters, URL encode them
+(for example `@` becomes `%40`).
+
+## Deploy to Vercel
+
+1. Push this folder to a GitHub repository.
+2. Go to [vercel.com](https://vercel.com) and click **Add New -> Project**.
+3. Import your GitHub repository.
+4. If the repo has both client and server folders, set **Root Directory** to
+   `events_server`. If the server is the repo root, leave it as `./`.
+5. Set **Framework Preset** to **Other**.
+6. Leave **Build Command** and **Output Directory** empty. Vercel runs
+   `npm install` by itself.
+7. Open **Environment Variables** and add these for Production, Preview and
+   Development:
+   - `MONGODB_URI`
+   - `DB_NAME`
+   - `JWT_SECRET`
+   - `CLIENT_URL`
+8. Click **Deploy**.
+9. Open `https://your-project.vercel.app/`. You should see
+   `{ "message": "Server is running" }`.
+10. After the client is deployed, update `CLIENT_URL` with the client URL and
+    redeploy. Environment variable changes only apply after a new deployment.
+
+## MongoDB Atlas network access
+
+In MongoDB Atlas go to **Network Access -> Add IP Address -> Allow Access from
+Anywhere** and save `0.0.0.0/0`. Vercel functions do not have fixed IPs, so
+without this the deployed server cannot reach the database.
+
+## Notes
+
+- `vercel.json` rewrites every request to `api/index.js`.
+- `app.js` exports the Express app. `index.js` only calls `app.listen` when the
+  app is not running on Vercel.
+- The MongoDB client is cached in a global variable so Vercel reuses the
+  connection between requests.
