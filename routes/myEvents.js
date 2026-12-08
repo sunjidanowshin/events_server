@@ -17,4 +17,17 @@ router.get("/my-events", verifyToken, async (req, res) => {
   res.json(events);
 });
 
+// GET /joined-events
+router.get("/joined-events", verifyToken, async (req, res) => {
+  const db = await connectDB();
+
+  const joinedEvents = await db
+    .collection("joinedEvents")
+    .find({ userEmail: req.user.email })
+    .sort({ eventDate: 1 })
+    .toArray();
+
+  res.json(joinedEvents);
+});
+
 module.exports = router;
