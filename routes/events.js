@@ -163,4 +163,58 @@ router.delete("/:id", verifyToken, async (req, res) => {
   res.json({ message: "Event deleted successfully" });
 });
 
+// POST /events/:id/join
+router.post("/:id/join", verifyToken, async (req, res) => {
+  const eventId = getObjectId(req.params.id);
+  if (!eventId) {
+    return res.status(400).json({ message: "Invalid event id" });
+  }
+
+  const db = await connectDB();
+  const events = db.collection("events");
+  const joinedEvents = db.collection("joinedEvents");
+  const event = await events.findOne({ _id: eventId });
+
+  if (!event) {
+    return res.status(404).json({ message: "Event not found" });
+  }
+
+  if (event.eventDate <= new Date()) {
+    return res.status(400).json({ message: "This event has already passed" });
+  }
+
+  const alreadyJoined = await joinedEvents.findOne({
+    eventId,
+    userEmail: req.user.email,
+  });
+
+  if (alreadyJoined) {
+    return res
+      .status(409)
+      .json({ message: "You have already joined this event" });
+  }
+
+  const joinedEvent = {
+    eventId,
+    userEmail: req.user.email,
+    userName: req.user.name,
+    joinedAt: new Date(),
+    title: event.title,
+    thumbnail: event.thumbnail,
+    location: event.location,
+    eventType: event.eventType,
+    eventDate: event.eventDate,
+  };
+
+  const result = await joinedEvents.insertOne(joinedEvent);
+
+  res.status(201).json({
+    message: "Joined event successfully",
+    joinedEvent: {
+      _id: result.insertedId,
+      ...joinedEvent,
+    },
+  });
+});
+
 module.exports = router;
