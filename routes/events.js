@@ -99,4 +99,41 @@ router.post("/", verifyToken, async (req, res) => {
   });
 });
 
+// PUT /events/:id
+router.put("/:id", verifyToken, async (req, res) => {
+  const eventId = getObjectId(req.params.id);
+  if (!eventId) {
+    return res.status(400).json({ message: "Invalid event id" });
+  }
+
+  const db = await connectDB();
+  const events = db.collection("events");
+  const event = await events.findOne({ _id: eventId });
+
+  if (!event) {
+    return res.status(404).json({ message: "Event not found" });
+  }
+
+  if (event.createdBy !== req.user.email) {
+    return res
+      .status(403)
+      .json({ message: "You can only update your own event" });
+  }
+
+  const { error, value } = validateEvent(req.body);
+  if (error) {
+    return res.status(400).json({ message: error });
+  }
+
+  await events.updateOne({ _id: eventId }, { $set: value });
+
+  res.json({
+    message: "Event updated successfully",
+    event: {
+      ...event,
+      ...value,
+    },
+  });
+});
+
 module.exports = router;
