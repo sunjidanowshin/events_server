@@ -1,7 +1,7 @@
 # CommunityCare Server
 
 Express API for the CommunityCare social development events platform.
-This repo only has the server setup. Event, auth and join routes will be added later.
+The event APIs are ready. Auth and other routes can be added later.
 
 ## Folder structure
 
@@ -11,7 +11,11 @@ events_server/
   middleware/
     auth.js             # JWT verify middleware
     errorHandler.js     # 404 and error responses
-  routes/index.js       # GET /
+  routes/
+    index.js            # GET /
+    events.js           # event routes
+    myEvents.js         # my events and joined events
+  utils/event.js        # event validation helpers
   app.js                # express app and CORS setup
   index.js              # local server start
   vercel.json           # sets the Express framework preset
@@ -41,6 +45,34 @@ Expected response:
 ```json
 { "message": "Server is running" }
 ```
+
+## API
+
+Private routes need this header:
+
+```
+Authorization: Bearer <token>
+```
+
+The token is signed with `JWT_SECRET` using HS256 and must have
+`{ email, name }` in the payload.
+
+| Method | Route | Access | Notes |
+| --- | --- | --- | --- |
+| GET | `/` | Public | Health check |
+| GET | `/events/upcoming` | Public | Future events, sorted by date. Supports `?limit=6`, `?search=title`, `?type=Cleanup` |
+| GET | `/events/:id` | Public | Single event details |
+| POST | `/events` | Private | Create an event. `createdBy` comes from the token |
+| GET | `/my-events` | Private | Events created by the logged-in user |
+| PUT | `/events/:id` | Private | Update own event only |
+| DELETE | `/events/:id` | Private | Delete own event and its joined records |
+| POST | `/events/:id/join` | Private | Join an event. Duplicate join returns 409 |
+| GET | `/joined-events` | Private | Joined events, sorted by event date |
+
+Event types: `Cleanup`, `Plantation`, `Donation`, `Distribution`, `Awareness`,
+`Health Camp`, `Other`.
+
+Errors always come back as `{ "message": "..." }`.
 
 ## Environment variables
 
