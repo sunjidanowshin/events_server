@@ -136,4 +136,31 @@ router.put("/:id", verifyToken, async (req, res) => {
   });
 });
 
+// DELETE /events/:id
+router.delete("/:id", verifyToken, async (req, res) => {
+  const eventId = getObjectId(req.params.id);
+  if (!eventId) {
+    return res.status(400).json({ message: "Invalid event id" });
+  }
+
+  const db = await connectDB();
+  const events = db.collection("events");
+  const event = await events.findOne({ _id: eventId });
+
+  if (!event) {
+    return res.status(404).json({ message: "Event not found" });
+  }
+
+  if (event.createdBy !== req.user.email) {
+    return res
+      .status(403)
+      .json({ message: "You can only delete your own event" });
+  }
+
+  await events.deleteOne({ _id: eventId });
+  await db.collection("joinedEvents").deleteMany({ eventId });
+
+  res.json({ message: "Event deleted successfully" });
+});
+
 module.exports = router;
