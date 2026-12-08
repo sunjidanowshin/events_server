@@ -1,9 +1,11 @@
 const express = require("express");
 const { connectDB } = require("../config/db");
+const verifyToken = require("../middleware/auth");
 const {
   EVENT_TYPES,
   getObjectId,
   escapeRegex,
+  validateEvent,
 } = require("../utils/event");
 
 const router = express.Router();
@@ -69,6 +71,32 @@ router.get("/:id", async (req, res) => {
   }
 
   res.json(event);
+});
+
+// POST /events
+router.post("/", verifyToken, async (req, res) => {
+  const { error, value } = validateEvent(req.body);
+  if (error) {
+    return res.status(400).json({ message: error });
+  }
+
+  const event = {
+    ...value,
+    createdBy: req.user.email,
+    creatorName: req.user.name,
+    createdAt: new Date(),
+  };
+
+  const db = await connectDB();
+  const result = await db.collection("events").insertOne(event);
+
+  res.status(201).json({
+    message: "Event created successfully",
+    event: {
+      _id: result.insertedId,
+      ...event,
+    },
+  });
 });
 
 module.exports = router;
