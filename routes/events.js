@@ -54,4 +54,21 @@ router.get("/upcoming", async (req, res) => {
   res.json(upcomingEvents);
 });
 
+// GET /events/:id
+router.get("/:id", async (req, res) => {
+  const eventId = getObjectId(req.params.id);
+  if (!eventId) {
+    return res.status(400).json({ message: "Invalid event id" });
+  }
+
+  const db = await connectDB();
+  const event = await db.collection("events").findOne({ _id: eventId });
+
+  if (!event) {
+    return res.status(404).json({ message: "Event not found" });
+  }
+
+  res.json(event);
+});
+
 module.exports = router;
