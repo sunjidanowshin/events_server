@@ -2,7 +2,6 @@ node_modules/
 .env
 .env.local
 .vercel
-assignment.md
-B14-A8_category-Hermione.md
+
 npm-debug.log*
 .DS_Store
